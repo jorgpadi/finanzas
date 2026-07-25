@@ -971,3 +971,52 @@ function sortTable(tableId, colIndex) {
         }
     }
 }
+
+/* ==========================================================================
+   AGREGADO: GESTIÓN DE MENÚ MÓVIL Y RESPONSIVO
+   ========================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+  const mobileTopbar = document.querySelector('.mobile-topbar');
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const aside = document.querySelector('aside');
+
+  function toggleMobileMenu() {
+    if (aside) {
+      aside.classList.toggle('mobile-open');
+    }
+  }
+
+  if (menuBtn) {
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMobileMenu();
+    });
+  }
+
+  if (mobileTopbar) {
+    mobileTopbar.addEventListener('click', () => {
+      toggleMobileMenu();
+    });
+  }
+
+  if (aside) {
+    aside.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        if (window.innerWidth <= 768) {
+          aside.classList.remove('mobile-open');
+        }
+      });
+    });
+
+    document.addEventListener('click', (event) => {
+      if (window.innerWidth <= 768 && aside.classList.contains('mobile-open')) {
+        const isClickInsideMenu = aside.contains(event.target);
+        const isClickOnTopbar = mobileTopbar && mobileTopbar.contains(event.target);
+        
+        if (!isClickInsideMenu && !isClickOnTopbar) {
+          aside.classList.remove('mobile-open');
+        }
+      }
+    });
+  }
+});

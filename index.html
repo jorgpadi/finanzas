@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title id="appWindowTitle">Control Financiero Personal</title>
@@ -8,6 +12,25 @@
   <!-- Chart.js para los gráficos dinámicos -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="css/styles.css">
+
+
+<!-- Configuración de la PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<!-- Registro del Service Worker -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then((reg) => console.log('Service Worker registrado con éxito:', reg.scope))
+        .catch((err) => console.log('Error al registrar el Service Worker:', err));
+    });
+  }
+</script>
+
+
 </head>
 <body>
 
@@ -59,6 +82,18 @@
 
   <!-- CONTENIDO PRINCIPAL -->
   <main>
+
+<!-- Barra superior exclusiva para móviles -->
+<header class="mobile-topbar">
+  <button id="mobile-menu-btn" class="hamburger-btn" aria-label="Abrir menú">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+  <span class="mobile-title">Control Financiero</span>
+</header>
+
+
     <!-- DASHBOARD -->
     <section id="sec-dashboard" class="app-section">
       <div class="kpi-grid">

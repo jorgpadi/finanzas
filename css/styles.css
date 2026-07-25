@@ -373,34 +373,98 @@ th:hover {
   color: var(--primary);
 }
 
-/* Responsivo para móviles */
-@media (max-width: 768px) {
-  aside {
-    width: 70px;
-  }
-  aside .sidebar-header span,
-  aside .sidebar-menu span,
-  aside .sidebar-footer {
-    display: none;
-  }
-  main {
-    margin-left: 70px;
-    max-width: calc(100vw - 70px);
-    padding: 15px;
-  }
+
+
+/* ==========================================================================
+   ESTILOS PARA LA BARRA MÓVIL (OCULTA EN COMPUTADOR)
+   ========================================================================== */
+.mobile-topbar {
+  display: none; /* Invisible por defecto en pantallas grandes */
 }
 
-@media print {
-  aside, .calc-container, .btn, .form-group, button {
-    display: none !important;
+@media (max-width: 768px) {
+  /* 1. Mostramos la barra superior bonita en móviles */
+  .mobile-topbar {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: var(--bg-card);
+    padding: 12px 15px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
   }
-  main {
-    margin-left: 0;
-    max-width: 100%;
+
+  .mobile-title {
+    font-weight: 700;
+    color: var(--primary);
+    font-size: 1.05rem;
+  }
+
+  /* 2. Botón de hamburguesa moderno con líneas */
+  .hamburger-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 24px;
+    height: 18px;
     padding: 0;
   }
+
+  .hamburger-btn span {
+    display: block;
+    width: 100%;
+    height: 3px;
+    background: var(--primary);
+    border-radius: 2px;
+    transition: all 0.3s;
+  }
+
+  /* 3. El menú lateral se oculta y desliza solo en móviles */
+  aside {
+    position: fixed;
+    top: 0;
+    left: -100%;
+    width: 260px;
+    height: 100vh;
+    transition: left 0.3s ease-in-out;
+    box-shadow: 5px 0 25px rgba(0,0,0,0.3);
+    z-index: 2000;
+  }
+
+  aside.mobile-open {
+    left: 0;
+  }
+
+  /* 4. Ajustes generales de pantalla para móviles */
+  main {
+    margin-left: 0;
+    max-width: 100vw;
+    padding: 12px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
   .card {
-    border: none;
-    box-shadow: none;
+    padding: 12px;
+    overflow-x: auto;
+  }
+
+  table {
+    font-size: 0.85rem;
+  }
+
+  .calc-container {
+    bottom: 15px;
+    right: 15px;
+    width: calc(100vw - 30px);
+    max-width: 300px;
   }
 }
