@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
 
@@ -12,7 +11,6 @@
   <!-- Chart.js para los gráficos dinámicos -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="css/styles.css">
-
 
 <!-- Configuración de la PWA -->
 <link rel="manifest" href="manifest.json">
@@ -29,8 +27,6 @@
     });
   }
 </script>
-
-
 </head>
 <body>
 
@@ -82,17 +78,15 @@
 
   <!-- CONTENIDO PRINCIPAL -->
   <main>
-
-<!-- Barra superior exclusiva para móviles -->
-<header class="mobile-topbar">
-  <button id="mobile-menu-btn" class="hamburger-btn" aria-label="Abrir menú">
-    <span></span>
-    <span></span>
-    <span></span>
-  </button>
-  <span class="mobile-title">Control Financiero</span>
-</header>
-
+    <!-- Barra superior exclusiva para móviles -->
+    <header class="mobile-topbar">
+      <button id="mobile-menu-btn" class="hamburger-btn" aria-label="Abrir menú">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <span class="mobile-title">Control Financiero</span>
+    </header>
 
     <!-- DASHBOARD -->
     <section id="sec-dashboard" class="app-section">
@@ -105,28 +99,29 @@
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
           <h3>Últimos Movimientos</h3>
-          <select id="selectLimitMov" class="form-control" style="width: 120px;">
-            <option value="5">5</option>
-            <option value="10">10</option>
-            <option value="25">25</option>
-            <option value="50">50</option>
-            <option value="todos">Todos</option>
+          <select id="selectLimitMov" class="form-control" style="width: 120px;" onchange="changePageSize('movimientos', this.value)">
+            <option value="5">5 por pág</option>
+            <option value="10">10 por pág</option>
+            <option value="25">25 por pág</option>
+            <option value="50">50 por pág</option>
           </select>
         </div>
         <table id="tableUltimos">
           <thead>
             <tr>
-              <th onclick="sortTable('tableUltimos', 0)">Fecha <span class="sort-icon" id="sort-tableUltimos-0">▲▼</span></th>
-              <th onclick="sortTable('tableUltimos', 1)">Tipo <span class="sort-icon" id="sort-tableUltimos-1">▲▼</span></th>
-              <th onclick="sortTable('tableUltimos', 2)">Concepto <span class="sort-icon" id="sort-tableUltimos-2">▲▼</span></th>
-              <th onclick="sortTable('tableUltimos', 3)">Categoría <span class="sort-icon" id="sort-tableUltimos-3">▲▼</span></th>
-              <th onclick="sortTable('tableUltimos', 4)">Valor <span class="sort-icon" id="sort-tableUltimos-4">▲▼</span></th>
-              <th>Bloqueo</th>
+              <th onclick="sortData('movimientos', 'fecha')" style="cursor: pointer;">Fecha <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('movimientos', 'tipoMov')" style="cursor: pointer;">Tipo <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('movimientos', 'concepto')" style="cursor: pointer;">Concepto <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('movimientos', 'categoria')" style="cursor: pointer;">Categoría <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('movimientos', 'valor')" style="cursor: pointer;">Valor <i class="fa-solid fa-sort sort-icon"></i></th>
             </tr>
           </thead>
           <tbody id="tblUltimosMovimientos"></tbody>
         </table>
-        <div class="pagination-bar"><span id="pagInfoMov">Mostrando 0 de 0</span></div>
+        <div class="pagination-bar">
+          <span id="pagInfoMov">Mostrando 0 de 0</span>
+          <div id="pagControlsMov" class="meli-pagination"></div>
+        </div>
       </div>
     </section>
 
@@ -152,20 +147,31 @@
         </form>
       </div>
       <div class="card">
-        <h3>Historial de Ingresos</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+          <h3>Historial de Ingresos</h3>
+          <select id="selectLimitIngresos" class="form-control" style="width: 120px;" onchange="changePageSize('ingresos', this.value)">
+            <option value="5">5 por pág</option>
+            <option value="10" selected>10 por pág</option>
+            <option value="25">25 por pág</option>
+            <option value="50">50 por pág</option>
+          </select>
+        </div>
         <table id="tableIngresos">
           <thead>
             <tr>
-              <th onclick="sortTable('tableIngresos', 0)">Fecha <span class="sort-icon" id="sort-tableIngresos-0">▲▼</span></th>
-              <th onclick="sortTable('tableIngresos', 1)">Concepto <span class="sort-icon" id="sort-tableIngresos-1">▲▼</span></th>
-              <th onclick="sortTable('tableIngresos', 2)">Categoría <span class="sort-icon" id="sort-tableIngresos-2">▲▼</span></th>
-              <th onclick="sortTable('tableIngresos', 3)">Valor <span class="sort-icon" id="sort-tableIngresos-3">▲▼</span></th>
+              <th onclick="sortData('ingresos', 'fecha')" style="cursor: pointer;">Fecha <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('ingresos', 'concepto')" style="cursor: pointer;">Concepto <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('ingresos', 'categoria')" style="cursor: pointer;">Categoría <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('ingresos', 'valor')" style="cursor: pointer;">Valor <i class="fa-solid fa-sort sort-icon"></i></th>
               <th>Acciones</th>
             </tr>
           </thead>
           <tbody id="tblIngresosList"></tbody>
         </table>
-        <div class="pagination-bar"><span id="pagInfoIngresos">Total registros: 0</span></div>
+        <div class="pagination-bar">
+          <span id="pagInfoIngresos">Total registros: 0</span>
+          <div id="pagControlsIngresos" class="meli-pagination"></div>
+        </div>
       </div>
     </section>
 
@@ -191,20 +197,31 @@
         </form>
       </div>
       <div class="card">
-        <h3>Historial de Gastos</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+          <h3>Historial de Gastos</h3>
+          <select id="selectLimitGastos" class="form-control" style="width: 120px;" onchange="changePageSize('gastos', this.value)">
+            <option value="5">5 por pág</option>
+            <option value="10" selected>10 por pág</option>
+            <option value="25">25 por pág</option>
+            <option value="50">50 por pág</option>
+          </select>
+        </div>
         <table id="tableGastos">
           <thead>
             <tr>
-              <th onclick="sortTable('tableGastos', 0)">Fecha <span class="sort-icon" id="sort-tableGastos-0">▲▼</span></th>
-              <th onclick="sortTable('tableGastos', 1)">Concepto <span class="sort-icon" id="sort-tableGastos-1">▲▼</span></th>
-              <th onclick="sortTable('tableGastos', 2)">Categoría <span class="sort-icon" id="sort-tableGastos-2">▲▼</span></th>
-              <th onclick="sortTable('tableGastos', 3)">Valor <span class="sort-icon" id="sort-tableGastos-3">▲▼</span></th>
+              <th onclick="sortData('gastos', 'fecha')" style="cursor: pointer;">Fecha <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('gastos', 'concepto')" style="cursor: pointer;">Concepto <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('gastos', 'categoria')" style="cursor: pointer;">Categoría <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('gastos', 'valor')" style="cursor: pointer;">Valor <i class="fa-solid fa-sort sort-icon"></i></th>
               <th>Acciones</th>
             </tr>
           </thead>
           <tbody id="tblGastosList"></tbody>
         </table>
-        <div class="pagination-bar"><span id="pagInfoGastos">Total registros: 0</span></div>
+        <div class="pagination-bar">
+          <span id="pagInfoGastos">Total registros: 0</span>
+          <div id="pagControlsGastos" class="meli-pagination"></div>
+        </div>
       </div>
     </section>
 
@@ -232,11 +249,11 @@
         <table id="tableBolsillos">
           <thead>
             <tr>
-              <th onclick="sortTable('tableBolsillos', 0)">Nombre <span class="sort-icon" id="sort-tableBolsillos-0">▲▼</span></th>
-              <th onclick="sortTable('tableBolsillos', 1)">Tipo <span class="sort-icon" id="sort-tableBolsillos-1">▲▼</span></th>
-              <th onclick="sortTable('tableBolsillos', 2)">Valor Actual <span class="sort-icon" id="sort-tableBolsillos-2">▲▼</span></th>
-              <th onclick="sortTable('tableBolsillos', 3)">Meta Objetivo <span class="sort-icon" id="sort-tableBolsillos-3">▲▼</span></th>
-              <th onclick="sortTable('tableBolsillos', 4)">Vencimiento <span class="sort-icon" id="sort-tableBolsillos-4">▲▼</span></th>
+              <th onclick="sortData('bolsillos', 'nombre')" style="cursor: pointer;">Nombre <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('bolsillos', 'tipo')" style="cursor: pointer;">Tipo <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('bolsillos', 'valor')" style="cursor: pointer;">Valor Actual <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('bolsillos', 'meta')" style="cursor: pointer;">Meta Objetivo <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('bolsillos', 'vencimiento')" style="cursor: pointer;">Vencimiento <i class="fa-solid fa-sort sort-icon"></i></th>
               <th>Acciones</th>
             </tr>
           </thead>
@@ -248,10 +265,10 @@
         <table id="tableHistorialBolsillos">
           <thead>
             <tr>
-              <th onclick="sortTable('tableHistorialBolsillos', 0)">Fecha <span class="sort-icon" id="sort-tableHistorialBolsillos-0">▲▼</span></th>
-              <th onclick="sortTable('tableHistorialBolsillos', 1)">Bolsillo / Meta <span class="sort-icon" id="sort-tableHistorialBolsillos-1">▲▼</span></th>
-              <th onclick="sortTable('tableHistorialBolsillos', 2)">Concepto / Detalle <span class="sort-icon" id="sort-tableHistorialBolsillos-2">▲▼</span></th>
-              <th onclick="sortTable('tableHistorialBolsillos', 3)">Monto <span class="sort-icon" id="sort-tableHistorialBolsillos-3">▲▼</span></th>
+              <th onclick="sortData('historialBolsillos', 'fecha')" style="cursor: pointer;">Fecha <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('historialBolsillos', 'nombreBolsillo')" style="cursor: pointer;">Bolsillo / Meta <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('historialBolsillos', 'concepto')" style="cursor: pointer;">Concepto / Detalle <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('historialBolsillos', 'monto')" style="cursor: pointer;">Monto <i class="fa-solid fa-sort sort-icon"></i></th>
             </tr>
           </thead>
           <tbody id="tblHistorialBolsillosList"></tbody>
@@ -289,11 +306,11 @@
         <table id="tableProgramacion">
           <thead>
             <tr>
-              <th onclick="sortTable('tableProgramacion', 0)">Tipo <span class="sort-icon" id="sort-tableProgramacion-0">▲▼</span></th>
-              <th onclick="sortTable('tableProgramacion', 1)">Concepto <span class="sort-icon" id="sort-tableProgramacion-1">▲▼</span></th>
-              <th onclick="sortTable('tableProgramacion', 2)">Bolsillo / Meta <span class="sort-icon" id="sort-tableProgramacion-2">▲▼</span></th>
-              <th onclick="sortTable('tableProgramacion', 3)">Valor <span class="sort-icon" id="sort-tableProgramacion-3">▲▼</span></th>
-              <th onclick="sortTable('tableProgramacion', 4)">Frecuencia / Día <span class="sort-icon" id="sort-tableProgramacion-4">▲▼</span></th>
+              <th onclick="sortData('programacion', 'tipo')" style="cursor: pointer;">Tipo <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('programacion', 'concepto')" style="cursor: pointer;">Concepto <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('programacion', 'bolsilloId')" style="cursor: pointer;">Bolsillo / Meta <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('programacion', 'valor')" style="cursor: pointer;">Valor <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('programacion', 'frecuencia')" style="cursor: pointer;">Frecuencia / Día <i class="fa-solid fa-sort sort-icon"></i></th>
               <th>Acciones</th>
             </tr>
           </thead>
@@ -355,11 +372,11 @@
         <table id="tableReportes">
           <thead>
             <tr>
-              <th onclick="sortTable('tableReportes', 0)">Fecha <span class="sort-icon" id="sort-tableReportes-0">▲▼</span></th>
-              <th onclick="sortTable('tableReportes', 1)">Tipo <span class="sort-icon" id="sort-tableReportes-1">▲▼</span></th>
-              <th onclick="sortTable('tableReportes', 2)">Concepto <span class="sort-icon" id="sort-tableReportes-2">▲▼</span></th>
-              <th onclick="sortTable('tableReportes', 3)">Categoría <span class="sort-icon" id="sort-tableReportes-3">▲▼</span></th>
-              <th onclick="sortTable('tableReportes', 4)">Valor <span class="sort-icon" id="sort-tableReportes-4">▲▼</span></th>
+              <th onclick="sortData('reportes', 'fecha')" style="cursor: pointer;">Fecha <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('reportes', 'tipoMov')" style="cursor: pointer;">Tipo <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('reportes', 'concepto')" style="cursor: pointer;">Concepto <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('reportes', 'categoria')" style="cursor: pointer;">Categoría <i class="fa-solid fa-sort sort-icon"></i></th>
+              <th onclick="sortData('reportes', 'valor')" style="cursor: pointer;">Valor <i class="fa-solid fa-sort sort-icon"></i></th>
             </tr>
           </thead>
           <tbody id="tblReportesResult"></tbody>

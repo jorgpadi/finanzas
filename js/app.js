@@ -1,12 +1,7 @@
-/* ==========================================================================
-   CONTROL FINANCIERO PERSONAL - APP.JS PRINCIPAL
-   ========================================================================== */
-
 document.addEventListener('DOMContentLoaded', () => {
     initializeApp();
 });
 
-// Estructura de Datos Global en Memoria
 let appData = {
     config: {
         propietario: "Jorge Iván Padilla Puerta",
@@ -29,7 +24,25 @@ let appData = {
     bolsillos: [],
     historialBolsillos: [],
     programacion: [],
-    movimientos: [] // Historial unificado si aplica, o se calcula de ingresos/gastos
+    movimientos: []
+};
+
+// Estados de Paginación por sección
+let paginationState = {
+    movimientos: { page: 1, limit: 5 },
+    ingresos: { page: 1, limit: 10 },
+    gastos: { page: 1, limit: 10 }
+};
+
+// Estado global de ordenamiento por tabla/módulo
+let sortState = {
+    movimientos: { column: 'fecha', direction: 'desc' },
+    ingresos: { column: 'fecha', direction: 'desc' },
+    gastos: { column: 'fecha', direction: 'desc' },
+    bolsillos: { column: 'nombre', direction: 'asc' },
+    historialBolsillos: { column: 'fecha', direction: 'desc' },
+    programacion: { column: 'tipo', direction: 'asc' },
+    reportes: { column: 'fecha', direction: 'desc' }
 };
 
 function initializeApp() {
@@ -40,9 +53,6 @@ function initializeApp() {
     renderAll();
 }
 
-/* --------------------------------------------------------------------------
-   PERSISTENCIA (LOCALSTORAGE)
-   -------------------------------------------------------------------------- */
 function saveData() {
     localStorage.setItem('finanzas_app_data', JSON.stringify(appData));
 }
@@ -59,9 +69,6 @@ function loadData() {
     }
 }
 
-/* --------------------------------------------------------------------------
-   NAVEGACIÓN ENTRE SECCIONES
-   -------------------------------------------------------------------------- */
 function setupNavigation() {
     const navLinks = document.querySelectorAll('.nav-link');
     navLinks.forEach(link => {
@@ -86,11 +93,7 @@ function setupNavigation() {
     });
 }
 
-/* --------------------------------------------------------------------------
-   CONFIGURACIÓN DE EVENTOS GENERALES
-   -------------------------------------------------------------------------- */
 function setupEventListeners() {
-    // Formularios principales
     const formIngreso = document.getElementById('formIngreso');
     if (formIngreso) formIngreso.addEventListener('submit', handleSaveIngreso);
 
@@ -106,34 +109,27 @@ function setupEventListeners() {
     const formPersonalizacion = document.getElementById('formPersonalizacion');
     if (formPersonalizacion) formPersonalizacion.addEventListener('submit', handleSaveConfig);
 
-    // Modales y botones de categorías
     document.getElementById('btnOpenCatModalIngreso')?.addEventListener('click', () => openCategoryModal());
     document.getElementById('btnOpenCatModalGasto')?.addEventListener('click', () => openCategoryModal());
     document.getElementById('btnOpenCatModalProg')?.addEventListener('click', () => openCategoryModal());
     document.getElementById('btnCloseCategoryModal')?.addEventListener('click', () => closeCategoryModal());
     document.getElementById('btnSaveCategory')?.addEventListener('click', addNewCategory);
 
-    // Modal de Bolsillos / Gráficos
     document.getElementById('btnCloseBolsilloModal')?.addEventListener('click', () => {
         document.getElementById('bolsilloModal').classList.remove('active');
     });
 
-    // Filtros y reportes
     document.getElementById('btnGenerarReporte')?.addEventListener('click', renderReportes);
     document.getElementById('btnPrintPdf')?.addEventListener('click', () => window.print());
-    document.getElementById('selectLimitMov')?.addEventListener('change', renderDashboard);
 
-    // Botones rápidos de reportes
     document.getElementById('btnQuickMesActual')?.addEventListener('click', () => setQuickDateFilter('mesActual'));
     document.getElementById('btnQuickMesPasado')?.addEventListener('click', () => setQuickDateFilter('mesPasado'));
     document.getElementById('btnQuickAnioActual')?.addEventListener('click', () => setQuickDateFilter('anioActual'));
 
-    // Respaldo de Datos
     document.getElementById('btnExportJson')?.addEventListener('click', exportJsonData);
     document.getElementById('btnImportJson')?.addEventListener('click', importJsonData);
     document.getElementById('btnBorradoTotal')?.addEventListener('click', clearAllData);
 
-    // Inputs tipo moneda (formato en vivo)
     document.querySelectorAll('.currency-input').forEach(input => {
         input.addEventListener('input', (e) => {
             let val = e.target.value.replace(/\D/g, '');
@@ -146,9 +142,6 @@ function setupEventListeners() {
     });
 }
 
-/* --------------------------------------------------------------------------
-   RENDERIZADO GENERAL Y ACTUALIZACIÓN DE VISTAS
-   -------------------------------------------------------------------------- */
 function renderAll() {
     populateCategorySelects();
     populateBolsilloSelects();
@@ -200,12 +193,68 @@ function populateBolsilloSelects() {
     if (currentVal) sel.value = currentVal;
 }
 
-/* --------------------------------------------------------------------------
-   DASHBOARD Y KPIS
-   -------------------------------------------------------------------------- */
+// Función universal de ordenamiento para cualquier tabla/módulo
+function sortData(sectionKey, column) {
+    let currentSort = sortState[sectionKey];
+    if (currentSort.column === column) {
+        currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+    } else {
+        currentSort.column = column;
+        currentSort.direction = 'asc';
+    }
+
+    // Re-renderizar la sección correspondiente según el orden actual
+    if (sectionKey === 'movimientos') renderDashboard();
+    else if (sectionKey === 'ingresos') renderIngresos();
+    else if (sectionKey === 'gastos') renderGastos();
+    else if (sectionKey === 'bolsillos') renderBolsillos();
+    else if (sectionKey === 'historialBolsillos') renderBolsillos();
+    else if (sectionKey === 'programacion') renderProgramacion();
+    else if (sectionKey === 'reportes') renderReportes();
+}
+
+function applySorting(arrayData, sectionKey) {
+    let s = sortState[sectionKey];
+    if (!s || !s.column) return arrayData;
+
+    return [...arrayData].sort((a, b) => {
+        let valA = a[s.column];
+        let valB = b[s.column];
+
+        // Manejo especial para nombres de bolsillos en programación
+        if (sectionKey === 'programacion' && s.column === 'bolsilloId') {
+            let bolsA = appData.bolsillos.find(bo => String(bo.id) === String(a.bolsilloId));
+            let bolsB = appData.bolsillos.find(bo => String(bo.id) === String(b.bolsilloId));
+            valA = bolsA ? bolsA.nombre : 'General';
+            valB = bolsB ? bolsB.nombre : 'General';
+        }
+
+        if (valA === undefined || valA === null) valA = '';
+        if (valB === undefined || valB === null) valB = '';
+
+        // Comparación numérica
+        if (typeof valA === 'number' && typeof valB === 'number') {
+            return s.direction === 'asc' ? valA - valB : valB - valA;
+        }
+
+        // Comparación de fechas en formato string (YYYY-MM-DD) o textos generales
+        let strA = String(valA).toLowerCase();
+        let strB = String(valB).toLowerCase();
+
+        if (strA < strB) return s.direction === 'asc' ? -1 : 1;
+        if (strA > strB) return s.direction === 'asc' ? 1 : -1;
+        return 0;
+    });
+}
+
 function renderDashboard() {
-    let totalIngresos = appData.ingresos.reduce((acc, item) => acc + Number(item.valor), 0);
-    let totalGastos = appData.gastos.reduce((acc, item) => acc + Number(item.valor), 0);
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    let ingresosValidos = appData.ingresos.filter(i => i.fecha <= todayStr);
+    let gastosValidos = appData.gastos.filter(g => g.fecha <= todayStr);
+
+    let totalIngresos = ingresosValidos.reduce((acc, item) => acc + Number(item.valor), 0);
+    let totalGastos = gastosValidos.reduce((acc, item) => acc + Number(item.valor), 0);
     let totalBolsillos = appData.bolsillos.reduce((acc, item) => acc + Number(item.valor), 0);
     let neto = totalIngresos - totalGastos;
 
@@ -217,27 +266,28 @@ function renderDashboard() {
     kpiNeto.textContent = formatCurrency(neto);
     kpiNeto.style.color = neto >= 0 ? 'var(--success)' : 'var(--danger)';
 
-    renderUltimosMovimientos();
+    renderUltimosMovimientos(todayStr);
 }
 
-function renderUltimosMovimientos() {
+function renderUltimosMovimientos(todayStr) {
     const tbody = document.getElementById('tblUltimosMovimientos');
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    // Unificar ingresos y gastos con tipo
     let movs = [
-        ...appData.ingresos.map(i => ({ ...i, tipoMov: 'Ingreso', badgeClass: 'badge-success' })),
-        ...appData.gastos.map(g => ({ ...g, tipoMov: 'Gasto', badgeClass: 'badge-danger' }))
+        ...appData.ingresos.filter(i => i.fecha <= todayStr).map(i => ({ ...i, tipoMov: 'Ingreso', badgeClass: 'badge-success' })),
+        ...appData.gastos.filter(g => g.fecha <= todayStr).map(g => ({ ...g, tipoMov: 'Gasto', badgeClass: 'badge-danger' }))
     ];
 
-    movs.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+    movs = applySorting(movs, 'movimientos');
 
-    const limitSelect = document.getElementById('selectLimitMov')?.value || '5';
-    let displayMovs = movs;
-    if (limitSelect !== 'todos') {
-        displayMovs = movs.slice(0, parseInt(limitSelect));
-    }
+    const state = paginationState.movimientos;
+    const totalItems = movs.length;
+    const totalPages = Math.ceil(totalItems / state.limit) || 1;
+    if (state.page > totalPages) state.page = totalPages;
+
+    const startIdx = (state.page - 1) * state.limit;
+    const displayMovs = movs.slice(startIdx, startIdx + state.limit);
 
     displayMovs.forEach(m => {
         const tr = document.createElement('tr');
@@ -247,18 +297,19 @@ function renderUltimosMovimientos() {
             <td>${m.concepto}</td>
             <td>${m.categoria}</td>
             <td style="font-weight: 600; color: ${m.tipoMov === 'Ingreso' ? 'var(--success)' : 'var(--danger)'};">${formatCurrency(m.valor)}</td>
-            <td><i class="fa-solid fa-lock-open" style="color: var(--text-muted);"></i></td>
         `;
         tbody.appendChild(tr);
     });
 
     const info = document.getElementById('pagInfoMov');
-    if (info) info.textContent = `Mostrando ${displayMovs.length} de ${movs.length} movimientos`;
+    if (info) info.textContent = `Mostrando ${displayMovs.length ? startIdx + 1 : 0} - ${startIdx + displayMovs.length} de ${totalItems} movimientos`;
+
+    renderMeliPagination('pagControlsMov', state.page, totalPages, (newPage) => {
+        paginationState.movimientos.page = newPage;
+        renderUltimosMovimientos(todayStr);
+    });
 }
 
-/* --------------------------------------------------------------------------
-   GESTIÓN DE INGRESOS Y GASTOS
-   -------------------------------------------------------------------------- */
 function handleSaveIngreso(e) {
     e.preventDefault();
     const id = document.getElementById('editIngresoId').value;
@@ -276,7 +327,7 @@ function handleSaveIngreso(e) {
     };
 
     if (id) {
-        const idx = appData.ingresos.findIndex(i => i.id === Number(id));
+        const idx = appData.ingresos.findIndex(i => String(i.id) === String(id));
         if (idx !== -1) appData.ingresos[idx] = newItem;
     } else {
         appData.ingresos.push(newItem);
@@ -300,9 +351,17 @@ function renderIngresos() {
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    appData.ingresos.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+    let sortedIngresos = applySorting(appData.ingresos, 'ingresos');
 
-    appData.ingresos.forEach(item => {
+    const state = paginationState.ingresos;
+    const totalItems = sortedIngresos.length;
+    const totalPages = Math.ceil(totalItems / state.limit) || 1;
+    if (state.page > totalPages) state.page = totalPages;
+
+    const startIdx = (state.page - 1) * state.limit;
+    const displayIngresos = sortedIngresos.slice(startIdx, startIdx + state.limit);
+
+    displayIngresos.forEach(item => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>${item.fecha}</td>
@@ -318,11 +377,16 @@ function renderIngresos() {
     });
 
     const info = document.getElementById('pagInfoIngresos');
-    if (info) info.textContent = `Total registros: ${appData.ingresos.length}`;
+    if (info) info.textContent = `Total registros: ${totalItems} (Mostrando ${displayIngresos.length ? startIdx + 1 : 0} - ${startIdx + displayIngresos.length})`;
+
+    renderMeliPagination('pagControlsIngresos', state.page, totalPages, (newPage) => {
+        paginationState.ingresos.page = newPage;
+        renderIngresos();
+    });
 }
 
 function editIngreso(id) {
-    const item = appData.ingresos.find(i => i.id === id);
+    const item = appData.ingresos.find(i => String(i.id) === String(id));
     if (!item) return;
     document.getElementById('editIngresoId').value = item.id;
     document.getElementById('ingresoFecha').value = item.fecha;
@@ -338,13 +402,12 @@ function editIngreso(id) {
 
 function deleteIngreso(id) {
     if (confirm("¿Estás seguro de eliminar este ingreso?")) {
-        appData.ingresos = appData.ingresos.filter(i => i.id !== id);
+        appData.ingresos = appData.ingresos.filter(i => String(i.id) !== String(id));
         saveData();
         renderAll();
     }
 }
 
-// GASTOS (Lógica simétrica a ingresos)
 function handleSaveGasto(e) {
     e.preventDefault();
     const id = document.getElementById('editGastoId').value;
@@ -362,7 +425,7 @@ function handleSaveGasto(e) {
     };
 
     if (id) {
-        const idx = appData.gastos.findIndex(g => g.id === Number(id));
+        const idx = appData.gastos.findIndex(g => String(g.id) === String(id));
         if (idx !== -1) appData.gastos[idx] = newItem;
     } else {
         appData.gastos.push(newItem);
@@ -386,9 +449,17 @@ function renderGastos() {
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    appData.gastos.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+    let sortedGastos = applySorting(appData.gastos, 'gastos');
 
-    appData.gastos.forEach(item => {
+    const state = paginationState.gastos;
+    const totalItems = sortedGastos.length;
+    const totalPages = Math.ceil(totalItems / state.limit) || 1;
+    if (state.page > totalPages) state.page = totalPages;
+
+    const startIdx = (state.page - 1) * state.limit;
+    const displayGastos = sortedGastos.slice(startIdx, startIdx + state.limit);
+
+    displayGastos.forEach(item => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>${item.fecha}</td>
@@ -404,11 +475,16 @@ function renderGastos() {
     });
 
     const info = document.getElementById('pagInfoGastos');
-    if (info) info.textContent = `Total registros: ${appData.gastos.length}`;
+    if (info) info.textContent = `Total registros: ${totalItems} (Mostrando ${displayGastos.length ? startIdx + 1 : 0} - ${startIdx + displayGastos.length})`;
+
+    renderMeliPagination('pagControlsGastos', state.page, totalPages, (newPage) => {
+        paginationState.gastos.page = newPage;
+        renderGastos();
+    });
 }
 
 function editGasto(id) {
-    const item = appData.gastos.find(g => g.id === id);
+    const item = appData.gastos.find(g => String(g.id) === String(id));
     if (!item) return;
     document.getElementById('editGastoId').value = item.id;
     document.getElementById('gastoFecha').value = item.fecha;
@@ -424,15 +500,71 @@ function editGasto(id) {
 
 function deleteGasto(id) {
     if (confirm("¿Estás seguro de eliminar este gasto?")) {
-        appData.gastos = appData.gastos.filter(g => g.id !== id);
+        appData.gastos = appData.gastos.filter(g => String(g.id) !== String(id));
         saveData();
         renderAll();
     }
 }
 
-/* --------------------------------------------------------------------------
-   BOLSILLOS / AHORROS / INVERSIONES
-   -------------------------------------------------------------------------- */
+// Función auxiliar para renderizar paginación tipo MercadoLibre
+function renderMeliPagination(containerId, currentPage, totalPages, callback) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = '';
+
+    if (totalPages <= 1) return;
+
+    // Botón Anterior
+    const prevBtn = document.createElement('button');
+    prevBtn.innerHTML = '<i class="fa-solid fa-chevron-left"></i>';
+    prevBtn.className = 'meli-page-btn' + (currentPage === 1 ? ' disabled' : '');
+    prevBtn.disabled = (currentPage === 1);
+    prevBtn.onclick = () => { if (currentPage > 1) callback(currentPage - 1); };
+    container.appendChild(prevBtn);
+
+    let pages = [];
+    if (totalPages <= 7) {
+        for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+        if (currentPage <= 4) {
+            pages = [1, 2, 3, 4, 5, '...', totalPages];
+        } else if (currentPage >= totalPages - 3) {
+            pages = [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+        } else {
+            pages = [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+        }
+    }
+
+    pages.forEach(p => {
+        if (p === '...') {
+            const span = document.createElement('span');
+            span.textContent = '...';
+            span.className = 'meli-page-dots';
+            container.appendChild(span);
+        } else {
+            const btn = document.createElement('button');
+            btn.textContent = p;
+            btn.className = 'meli-page-btn' + (p === currentPage ? ' active' : '');
+            btn.onclick = () => callback(p);
+            container.appendChild(btn);
+        }
+    });
+
+    // Botón Siguiente
+    const nextBtn = document.createElement('button');
+    nextBtn.innerHTML = '<i class="fa-solid fa-chevron-right"></i>';
+    nextBtn.className = 'meli-page-btn' + (currentPage === totalPages ? ' disabled' : '');
+    nextBtn.disabled = (currentPage === totalPages);
+    nextBtn.onclick = () => { if (currentPage < totalPages) callback(currentPage + 1); };
+    container.appendChild(nextBtn);
+}
+
+function changePageSize(section, limitVal) {
+    paginationState[section].limit = limitVal === 'todos' ? 999999 : parseInt(limitVal);
+    paginationState[section].page = 1;
+    renderAll();
+}
+
 function handleSaveBolsillo(e) {
     e.preventDefault();
     const id = document.getElementById('editBolsilloId').value;
@@ -452,7 +584,7 @@ function handleSaveBolsillo(e) {
     };
 
     if (id) {
-        const idx = appData.bolsillos.findIndex(b => b.id === Number(id));
+        const idx = appData.bolsillos.findIndex(b => String(b.id) === String(id));
         if (idx !== -1) appData.bolsillos[idx] = newBolsillo;
     } else {
         appData.bolsillos.push(newBolsillo);
@@ -483,7 +615,9 @@ function renderBolsillos() {
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    appData.bolsillos.forEach(b => {
+    let sortedBolsillos = applySorting(appData.bolsillos, 'bolsillos');
+
+    sortedBolsillos.forEach(b => {
         const tr = document.createElement('tr');
         tr.style.cursor = 'pointer';
         tr.title = 'Haz clic para ver gráfico de detalle';
@@ -510,9 +644,9 @@ function renderHistorialBolsillos() {
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    appData.historialBolsillos.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+    let sortedHistorial = applySorting(appData.historialBolsillos, 'historialBolsillos');
 
-    appData.historialBolsillos.forEach(h => {
+    sortedHistorial.forEach(h => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>${h.fecha}</td>
@@ -525,7 +659,7 @@ function renderHistorialBolsillos() {
 }
 
 function editBolsillo(id) {
-    const b = appData.bolsillos.find(item => item.id === id);
+    const b = appData.bolsillos.find(item => String(item.id) === String(id));
     if (!b) return;
     document.getElementById('editBolsilloId').value = b.id;
     document.getElementById('bolsilloNombre').value = b.nombre;
@@ -541,16 +675,15 @@ function editBolsillo(id) {
 
 function deleteBolsillo(id) {
     if (confirm("¿Estás seguro de eliminar este bolsillo?")) {
-        appData.bolsillos = appData.bolsillos.filter(b => b.id !== id);
+        appData.bolsillos = appData.bolsillos.filter(b => String(b.id) !== String(id));
         saveData();
         renderAll();
     }
 }
 
-// Gráfico modal de Bolsillo
 let bolsilloChartInstance = null;
 function openBolsilloModal(id) {
-    const b = appData.bolsillos.find(item => item.id === id);
+    const b = appData.bolsillos.find(item => String(item.id) === String(id));
     if (!b) return;
 
     document.getElementById('modalBolsilloTitle').innerHTML = `<i class="fa-solid fa-chart-pie"></i> Bolsillo: ${b.nombre}`;
@@ -594,9 +727,6 @@ function openBolsilloModal(id) {
     });
 }
 
-/* --------------------------------------------------------------------------
-   PROGRAMACIÓN RECURRENTE
-   -------------------------------------------------------------------------- */
 function handleSaveProgramacion(e) {
     e.preventDefault();
     const tipo = document.getElementById('progTipo').value;
@@ -623,8 +753,6 @@ function handleSaveProgramacion(e) {
     };
 
     appData.programacion.push(progItem);
-    
-    // Generar cuotas iniciales automáticas en ingresos/gastos según rango
     generarCuotasProgramadas(progItem);
 
     saveData();
@@ -656,7 +784,6 @@ function generarCuotasProgramadas(p) {
             });
         }
 
-        // Incrementar fecha según frecuencia
         if (p.frecuencia === 'mensual') {
             current.setMonth(current.getMonth() + 1);
         } else if (p.frecuencia === 'quincenal') {
@@ -674,8 +801,10 @@ function renderProgramacion() {
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    appData.programacion.forEach(p => {
-        const bolsObj = appData.bolsillos.find(b => b.id == p.bolsilloId);
+    let sortedProg = applySorting(appData.programacion, 'programacion');
+
+    sortedProg.forEach(p => {
+        const bolsObj = appData.bolsillos.find(b => String(b.id) === String(p.bolsilloId));
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td><span class="badge ${p.tipo === 'ingreso' ? 'badge-success' : 'badge-danger'}">${p.tipo}</span></td>
@@ -693,21 +822,16 @@ function renderProgramacion() {
 
 function deleteProgramacion(id) {
     if (confirm("¿Estás seguro de eliminar esta programación recurrente?")) {
-        appData.programacion = appData.programacion.filter(p => p.id !== id);
+        appData.programacion = appData.programacion.filter(p => String(p.id) !== String(id));
         saveData();
         renderAll();
     }
 }
 
-/* --------------------------------------------------------------------------
-   REPORTES Y GRÁFICOS DINÁMICOS
-   -------------------------------------------------------------------------- */
 let reportBarChart = null;
 let reportPieChart = null;
 
-function initGlobalCharts() {
-    // Inicialización vacía de gráficos de reporte para evitar errores
-}
+function initGlobalCharts() {}
 
 function setQuickDateFilter(tipo) {
     const now = new Date();
@@ -745,7 +869,6 @@ function renderReportes() {
         appData.gastos.forEach(g => resultados.push({ ...g, tipoMov: 'Gasto' }));
     }
 
-    // Aplicar filtros de categoría, concepto y fechas
     resultados = resultados.filter(item => {
         if (catFiltro && catFiltro !== 'todas' && item.categoria !== catFiltro) return false;
         if (concFiltro && !item.concepto.toLowerCase().includes(concFiltro)) return false;
@@ -754,7 +877,7 @@ function renderReportes() {
         return true;
     });
 
-    resultados.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+    resultados = applySorting(resultados, 'reportes');
 
     const tbody = document.getElementById('tblReportesResult');
     if (!tbody) return;
@@ -792,7 +915,6 @@ function renderReportes() {
 }
 
 function updateReportCharts(ingresos, gastos, catMap) {
-    // Gráfico de Barras Ingresos vs Gastos
     const ctxBar = document.getElementById('chartReportBar').getContext('2d');
     if (reportBarChart) reportBarChart.destroy();
 
@@ -812,7 +934,6 @@ function updateReportCharts(ingresos, gastos, catMap) {
         }
     });
 
-    // Gráfico de Torta por Categoría
     const ctxPie = document.getElementById('chartReportPie').getContext('2d');
     if (reportPieChart) reportPieChart.destroy();
 
@@ -832,9 +953,6 @@ function updateReportCharts(ingresos, gastos, catMap) {
     });
 }
 
-/* --------------------------------------------------------------------------
-   CONFIGURACIÓN Y GESTIÓN DE DATOS (JSON)
-   -------------------------------------------------------------------------- */
 function loadConfigToUI() {
     document.getElementById('configPropietario').value = appData.config.propietario;
     document.getElementById('configTituloReporte').value = appData.config.tituloReporte;
@@ -890,9 +1008,6 @@ function clearAllData() {
     }
 }
 
-/* --------------------------------------------------------------------------
-   MODAL DE CATEGORÍAS
-   -------------------------------------------------------------------------- */
 function openCategoryModal() {
     const list = document.getElementById('modalCategoryList');
     list.innerHTML = '';
@@ -934,47 +1049,10 @@ function deleteCategory(index) {
     openCategoryModal();
 }
 
-/* --------------------------------------------------------------------------
-   UTILIDADES
-   -------------------------------------------------------------------------- */
 function formatCurrency(num) {
     return '$' + Number(num || 0).toLocaleString('es-CO');
 }
 
-function sortTable(tableId, colIndex) {
-    // Función genérica para ordenamiento de tablas
-    const table = document.getElementById(tableId);
-    if (!table) return;
-    let switching = true, shouldSwitch, dir = "asc", switchCount = 0;
-    while (switching) {
-        switching = false;
-        let rows = table.rows;
-        for (let i = 1; i < (rows.length - 1); i++) {
-            shouldSwitch = false;
-            let x = rows[i].getElementsByTagName("TD")[colIndex];
-            let y = rows[i + 1].getElementsByTagName("TD")[colIndex];
-            if (!x || !y) continue;
-            let xVal = x.innerHTML.toLowerCase();
-            let yVal = y.innerHTML.toLowerCase();
-            if (dir == "asc") {
-                if (xVal > yVal) { shouldSwitch = true; break; }
-            } else if (dir == "desc") {
-                if (xVal < yVal) { shouldSwitch = true; break; }
-            }
-        }
-        if (shouldSwitch) {
-            rows[i].parentNode.insertBefore(rows[i + 1], rows[i]);
-            switching = true;
-            switchCount++;
-        } else {
-            if (switchCount == 0 && dir == "asc") { dir = "desc"; switching = true; }
-        }
-    }
-}
-
-/* ==========================================================================
-   AGREGADO: GESTIÓN DE MENÚ MÓVIL Y RESPONSIVO
-   ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   const mobileTopbar = document.querySelector('.mobile-topbar');
   const menuBtn = document.getElementById('mobile-menu-btn');
